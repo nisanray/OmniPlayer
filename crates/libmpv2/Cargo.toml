@@ -1,0 +1,20 @@
+[package]
+name = "libmpv2"
+version = "7.0.1"
+edition = "2024"
+license = "LGPL-2.1"
+description = "Libmpv abstraction (vendored in OmniPlayer with an FBO internal_format fix)"
+repository = "https://github.com/kohsine/libmpv-rs"
+build = "build.rs"
+
+[features]
+default = ["render"]
+render = []
+build_libmpv = []
+
+[dependencies]
+libmpv2-sys = "=4.0.1"
+
+[lib]
+# Upstream doc example needs a system libmpv to link; not our test to run.
+doctest = false

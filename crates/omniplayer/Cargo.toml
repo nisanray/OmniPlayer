@@ -1,0 +1,31 @@
+[package]
+name = "omniplayer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "OmniPlayer - open-source, highly customizable, cross-platform media player (Rust + egui + libmpv)"
+
+[[bin]]
+name = "omniplayer"
+path = "src/main.rs"
+
+[dependencies]
+omniplayer-core = { path = "../omniplayer-core" }
+# Pinned: egui API changes between minor releases. 0.31 is the version this
+# code is written and tested against. Glow (OpenGL) backend only - the mpv
+# render API paints into the same GL context.
+eframe = { version = "=0.31.1", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+# Vendored + patched (FBO internal_format fix) - see crates/libmpv2/README.md
+libmpv2 = { path = "../libmpv2" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+directories = "6"
+rfd = "0.15"
+libloading = "0.8"
+
+[features]
+# Forwarded to libmpv2: link against a prebuilt mpv in $MPV_SOURCE
+# (required on Windows - see README "Building on Windows").
+build_libmpv = ["libmpv2/build_libmpv"]

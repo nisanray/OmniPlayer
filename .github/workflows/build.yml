@@ -1,7 +1,8 @@
-name: Build OmniPlayer
+name: Build OmniPlayer (Rust)
 
-# IMPORTANT: never builds on ordinary pushes (conserves Actions minutes).
-# Runs only when started manually or when a version tag (v*) is pushed.
+# CI/CD: builds Windows + macOS + Linux and, on version tags, publishes a
+# GitHub Release with one archive per OS. Runs on v* tags and manual
+# dispatch only (never on ordinary pushes).
 on:
   workflow_dispatch:
   push:
@@ -20,54 +21,131 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            artifact: OmniPlayer-Windows
-            binary: dist/OmniPlayer.exe
+            platform: windows-x64
+            archive_ext: zip
           - os: macos-latest
-            artifact: OmniPlayer-macOS
-            binary: dist/OmniPlayer
+            platform: macos-arm64
+            archive_ext: tar.gz
           - os: ubuntu-latest
-            artifact: OmniPlayer-Linux
-            binary: dist/OmniPlayer
+            platform: linux-x64
+            archive_ext: tar.gz
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Install Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Install dependencies
+      - name: Determine version
+        shell: bash
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=v0.2.0-dev.${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install libmpv (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmpv-dev libgl1-mesa-dev libxkbcommon-dev libwayland-dev
+
+      - name: Install libmpv (macOS)
+        if: runner.os == 'macOS'
+        run: brew install mpv
+
+      # Windows: libmpv2 links via its build_libmpv feature, which expects
+      # $MPV_SOURCE/64 to contain a prebuilt mpv dev build (libmpv-2.dll +
+      # import library). Fetch the newest x86_64 mpv-dev archive from the
+      # shinchiro builds (same builds mpv.io links for Windows).
+      - name: Fetch mpv dev build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; "User-Agent" = "omniplayer-ci" }
+          $release = Invoke-RestMethod -Headers $headers `
+            -Uri "https://api.github.com/repos/shinchiro/mpv-winbuild-cmake/releases/latest"
+          $asset = $release.assets | Where-Object {
+            $_.name -match '^mpv-dev-x86_64-20\d+-git-[0-9a-f]+\.7z$'
+          } | Select-Object -First 1
+          if (-not $asset) { throw "No mpv-dev x86_64 asset in latest shinchiro release" }
+          Write-Host "Downloading $($asset.name)"
+          Invoke-WebRequest -Headers $headers -Uri $asset.browser_download_url -OutFile mpv-dev.7z
+          7z x mpv-dev.7z -ompv-dev-extracted
+          New-Item -ItemType Directory -Force -Path mpv-dev/64 | Out-Null
+          Copy-Item -Recurse -Force mpv-dev-extracted/* mpv-dev/64/
+          Get-ChildItem mpv-dev/64
+          # MSVC linker looks for mpv.lib; the dev archive ships the GNU
+          # import library (COFF format), which link.exe accepts renamed.
+          if ((Test-Path mpv-dev/64/libmpv.dll.a) -and -not (Test-Path mpv-dev/64/mpv.lib)) {
+            Copy-Item mpv-dev/64/libmpv.dll.a mpv-dev/64/mpv.lib
+          }
+          "MPV_SOURCE=$PWD\mpv-dev" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Run core tests
-        run: python -m pytest tests -q
+        run: cargo test -p omniplayer-core
 
-      # NOTE: the packaged app uses the QtMultimedia engine out of the box.
-      # The libmpv engine activates automatically if the user installs
-      # libmpv on their system (see README); bundling libmpv per-OS is a
-      # planned packaging step, not silently assumed here.
-      - name: Build with PyInstaller (Windows)
+      - name: Build release (Windows)
         if: runner.os == 'Windows'
-        run: >
-          pyinstaller --noconfirm --windowed --onefile --name OmniPlayer
-          --add-data "skins;skins" omniplayer/__main__.py
+        run: cargo build --release --features build_libmpv
 
-      - name: Build with PyInstaller (macOS/Linux)
+      - name: Build release (macOS)
+        if: runner.os == 'macOS'
+        env:
+          RUSTFLAGS: "-L /opt/homebrew/lib"
+        run: cargo build --release
+
+      - name: Build release (Linux)
+        if: runner.os == 'Linux'
+        run: cargo build --release
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/OmniPlayer | Out-Null
+          Copy-Item target/release/omniplayer.exe dist/OmniPlayer/
+          Copy-Item mpv-dev/64/libmpv-2.dll dist/OmniPlayer/
+          Copy-Item README.md, LICENSE dist/OmniPlayer/
+          Copy-Item -Recurse skins dist/OmniPlayer/
+          Compress-Archive -Path dist/OmniPlayer/* `
+            -DestinationPath "dist/OmniPlayer-$env:VERSION-windows-x64.zip"
+
+      - name: Package (macOS/Linux)
         if: runner.os != 'Windows'
-        run: >
-          pyinstaller --noconfirm --windowed --onefile --name OmniPlayer
-          --add-data "skins:skins" omniplayer/__main__.py
+        shell: bash
+        run: |
+          mkdir -p dist/OmniPlayer
+          cp target/release/omniplayer dist/OmniPlayer/
+          cp README.md LICENSE dist/OmniPlayer/
+          cp -r skins dist/OmniPlayer/
+          tar -czf "dist/OmniPlayer-${VERSION}-${{ matrix.platform }}.tar.gz" -C dist OmniPlayer
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
-          path: ${{ matrix.binary }}
+          name: OmniPlayer-${{ matrix.platform }}
+          path: dist/OmniPlayer-*.${{ matrix.archive_ext }}
           if-no-files-found: error
 
-      - name: Attach to release (tags only)
+      # Assets are uploaded by the workflow itself (release asset uploads
+      # cannot be done from outside Actions in this setup).
+      - name: Publish to GitHub Release (tags only)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ matrix.binary }}
+          files: dist/OmniPlayer-*.${{ matrix.archive_ext }}
+          generate_release_notes: true
+          body: |
+            OmniPlayer ${{ github.ref_name }} — pure Rust (egui + libmpv),
+            cross-platform PotPlayer alternative.
+
+            - **Windows x64** (`-windows-x64.zip`): unzip and run
+              `omniplayer.exe`; `libmpv-2.dll` is included.
+            - **macOS arm64** (`-macos-arm64.tar.gz`): requires libmpv —
+              `brew install mpv` first, then run `./omniplayer`.
+            - **Linux x64** (`-linux-x64.tar.gz`): requires libmpv —
+              `sudo apt install libmpv2` (or your distro's mpv package),
+              then run `./omniplayer`.

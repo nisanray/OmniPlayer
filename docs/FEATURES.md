@@ -1,65 +1,65 @@
 # OmniPlayer feature / PotPlayer-parity checklist
 
-Legend: ✅ done · ⚠ partial (engine-dependent or limited) · 🔜 planned ·
-❌ not planned. "libmpv" = full with libmpv engine, stored/labelled on the
-QtMultimedia fallback (never faked).
+Legend: ✅ done · ⚠ partial · 🔜 planned · ❌ not planned.
+This checklist describes the **Rust build** (repo root). The Python
+prototype under `legacy/python/` is frozen.
 
 ## Playback
-- [x] ✅ Open files / folder / URL, drag & drop
+- [x] ✅ Open files / folder / URL, drag & drop, command-line files
 - [x] ✅ Recent files, resume position per file
-- [x] ✅ Play/pause/stop, seek bar (click-to-jump), time labels
-- [x] ✅ Volume/mute, wheel-over-video volume, speed 0.25×–3×
-- [x] ✅ Fullscreen, always-on-top, mini mode
+- [x] ✅ Play/pause/stop, seek bar, time labels, click-to-pause video
+- [x] ✅ Volume/mute, wheel-over-video volume, speed 0.25x-3x
+- [x] ✅ Fullscreen (double-click too), always-on-top, mini mode
 - [x] ✅ A-B repeat, bookmarks (persisted per file), go-to-time
-- [x] ✅ Frame capture to configurable folder
-- [ ] 🔜 Frame-step forward/back, playback position OSD
+- [x] ✅ Frame capture (PNG) to configurable folder
+- [ ] 🔜 Frame-step forward/back, playback OSD overlay
 - [ ] 🔜 Remember per-file audio/subtitle track choice
 
 ## Playlist
-- [x] ✅ Dock: add/remove/clear, double-click play, next/previous
+- [x] ✅ Panel: add/remove/clear, double-click play, next/previous
 - [x] ✅ Shuffle, repeat off/all/one
-- [x] ✅ Save/load .m3u/.m3u8
+- [x] ✅ Save/load .m3u/.m3u8 (relative paths resolved)
 - [ ] 🔜 Search/filter, sort, drag-to-reorder
 - [ ] 🔜 Playlist tabs / multiple playlists
 
 ## Video
-- [x] ⚠ Brightness/contrast/saturation/hue/gamma/sharpness (libmpv)
-- [x] ⚠ Aspect ratio: exact ratios (libmpv); auto/stretch (Qt)
-- [x] ⚠ Deinterlace (libmpv)
-- [x] ⚠ Chapters menu (libmpv)
+- [x] ✅ Brightness/contrast/saturation/hue/gamma/sharpness (mpv)
+- [x] ✅ Aspect ratio: auto/16:9/4:3/21:9/1:1/stretch
+- [x] ✅ Deinterlace, chapters menu
+- [x] ✅ Hardware decoding toggle (applies on restart)
 - [ ] 🔜 Zoom/pan, crop, rotate/flip
-- [ ] 🔜 Video filters (denoise, sharpen presets), HDR tone-mapping controls
+- [ ] 🔜 Video filter presets (denoise etc.), HDR tone-mapping controls
 
 ## Audio
-- [x] ⚠ 10-band equalizer + presets (libmpv)
-- [x] ⚠ Loudness normalization (libmpv)
-- [x] ⚠ Audio track selection (libmpv full; Qt embedded if exposed)
-- [x] ⚠ Audio delay (libmpv)
+- [x] ✅ 10-band equalizer + 10 presets, loudness normalization
+- [x] ✅ Audio track selection, audio delay
 - [ ] 🔜 Audio device picker, channel mapping, downmix controls
 
 ## Subtitles
-- [x] ⚠ External subtitle load + sidecar auto-load (libmpv)
-- [x] ⚠ Delay +/-, font size/color/position (libmpv)
-- [x] ⚠ Subtitle track selection incl. Off (libmpv)
+- [x] ✅ External subtitle load + sidecar auto-load (mpv)
+- [x] ✅ Delay +/-, font size/color/position
+- [x] ✅ Subtitle track selection incl. Off
 - [ ] 🔜 Subtitle search/download, dual subtitles, subtitle editor
 
 ## Customization
-- [x] ✅ Skin engine: editable JSON skins (3 bundled), user skins folder
-- [x] ✅ Accent color override, window opacity, UI font size
-- [x] ✅ Fully remappable hotkeys + editor + conflict detection
-- [x] ✅ Toolbar buttons/position/visibility, status bar toggle
-- [x] ✅ Multi-page preferences, JSON config in user config dir
-- [x] ✅ Frameless window + custom title bar, window geometry memory
+- [x] ✅ Skin engine: editable JSON skins (3 bundled + user folder)
+- [x] ✅ Accent color override, UI opacity, UI font size
+- [x] ✅ 32 remappable hotkeys + editor + conflict detection
+- [x] ✅ Toolbar/status-bar/playlist toggles, window geometry memory
+- [x] ✅ 8-section preferences, JSON config in OS config dir
 - [x] ✅ PotPlayer-style menus + right-click context menu
+- [ ] 🔜 Frameless window + custom title bar (was in Python prototype)
 - [ ] 🔜 Skin layout editor (rearrange UI elements)
-- [ ] 🔜 Plugin API (Python), translations
+- [ ] 🔜 Plugin API, translations
 
 ## Platform / packaging
-- [x] ✅ Windows/macOS/Linux from one codebase (Python + PySide6)
-- [x] ✅ run.bat / run.sh launchers (venv + deps + launch)
-- [x] ✅ GitHub Actions PyInstaller builds (manual/tag only)
-- [ ] 🔜 Bundled libmpv in packaged builds, installers (MSI/DMG/AppImage)
+- [x] ✅ Windows/macOS/Linux from one Rust codebase (single binary)
+- [x] ✅ libmpv OpenGL render API embedded in the egui window
+- [x] ⚠ GitHub Actions Rust release builds (manual/tag only) —
+      written but not yet run; Windows job fetches an mpv dev build
+- [ ] 🔜 Installers (MSI/DMG/AppImage), bundled libmpv in releases
 - [ ] 🔜 File associations, system tray, auto-update check
+- [ ] 🔜 Verified runs on real Windows/macOS hardware
 
 ## Not planned
 - ❌ TV tuner / capture devices, broadcasting, 3D playback

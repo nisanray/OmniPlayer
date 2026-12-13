@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/omniplayer-core", "crates/omniplayer", "crates/libmpv2"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["OmniPlayer contributors"]
+repository = "https://github.com/nisanray/OmniPlayer"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

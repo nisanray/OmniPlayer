@@ -1,10 +1,13 @@
-# Python
+# Rust
+/target/
+Cargo.lock.orig
+*.rs.bk
+
+# Legacy Python prototype
 __pycache__/
 *.py[cod]
-*.egg-info/
 .venv/
 venv/
-build/
 dist/
 *.spec
 

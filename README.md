@@ -1,162 +1,157 @@
 # OmniPlayer
 
-**Open-source, highly customizable media player for Windows, macOS and Linux** —
-an independent alternative in the spirit of PotPlayer: fast, keyboard-driven,
-skinnable, with a playlist dock, deep preferences and remappable everything.
+Open-source, highly customizable, cross-platform media player — a
+PotPlayer-style alternative written in **pure Rust** (single binary, no
+webview, no Python): [egui](https://github.com/emilk/egui) via eframe
+(glow/OpenGL) for the UI and [libmpv](https://mpv.io) for playback, rendered
+through mpv's OpenGL render API into the same window on Windows, macOS and
+Linux.
 
-> OmniPlayer is original code. It is **not affiliated with PotPlayer/Kakao**
-> and contains none of its code, skins, name or assets. It clones the
-> *feature set and workflow*, not the proprietary implementation.
+Original code only: OmniPlayer clones PotPlayer's *feature set and workflow*,
+never its proprietary code, skins or assets.
 
-![status](https://img.shields.io/badge/status-Phase%201%20(alpha)-orange)
-![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
-![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+> The first prototype was Python + PySide6. It is preserved, unmaintained,
+> under [`legacy/python/`](legacy/python/). The Rust build in this repo root
+> is the real OmniPlayer.
 
-## Quick start
+## Screenshots
 
-Requires **Python 3.11+**.
+![OmniPlayer main window playing video with playlist](docs/screenshots/main-window.png)
+
+| Neon Pop skin | Preferences | Equalizer |
+|---|---|---|
+| ![Neon Pop skin](docs/screenshots/neon-skin.png) | ![Preferences](docs/screenshots/preferences.png) | ![Equalizer](docs/screenshots/equalizer.png) |
+
+## Features
+
+- **Playback:** open files / folder / URL (yt-dlp supported by mpv), drag &
+  drop, recent files, per-file resume position, seek bar, volume/mute
+  (wheel over video), speed 0.25x-3x, fullscreen, always-on-top, mini mode
+- **Playlist:** panel with add/remove/clear, double-click to play,
+  next/previous, shuffle, repeat off/all/one, save/load `.m3u`/`.m3u8`
+- **PotPlayer-style controls:** menu bar (Open, Playback, Video, Audio,
+  Subtitles, Playlist, Tools, Help), right-click context menu on the video,
+  click to pause, double-click for fullscreen
+- **Tools:** A-B repeat, per-file bookmarks, go-to-time, frame capture
+  (PNG) to a configurable folder
+- **Video:** brightness/contrast/saturation/hue/gamma/sharpness, aspect
+  ratio (auto/16:9/4:3/21:9/1:1/stretch), deinterlace, chapter menu
+- **Audio:** 10-band equalizer with 10 presets + loudness normalization,
+  audio track selection, audio delay
+- **Subtitles:** external subtitle load (+ sidecar auto-load by mpv),
+  track selection incl. Off, delay, font size/color/position
+- **Highly customizable:**
+  - JSON skin engine — 3 bundled skins ([`skins/`](skins/): Midnight,
+    Daylight, Neon Pop) plus your own from the config dir
+  - Accent color override, UI opacity, UI font size
+  - **32 remappable hotkeys** with an editor dialog and conflict detection
+  - 8-section Preferences, JSON config in the OS config dir
+  - Window size/position memory, toolbar/status-bar/playlist toggles
+
+See [`docs/FEATURES.md`](docs/FEATURES.md) for the honest parity checklist
+(done / partial / planned).
+
+## Building
+
+Prerequisites on every OS:
+
+1. **Rust stable** via [rustup](https://rustup.rs)
+2. **libmpv** (mpv >= 0.35, client API 2.x) — see per-OS notes below
+
+Then:
+
+```sh
+cargo run --release            # build + run
+cargo build --release          # binary at target/release/omniplayer
+cargo test                     # core unit tests
+./target/release/omniplayer --help
+```
+
+### Linux
+
+```sh
+sudo apt install libmpv-dev        # Debian/Ubuntu
+# Fedora: sudo dnf install mpv-libs-devel
+# Arch:   sudo pacman -S mpv
+cargo run --release
+```
+
+### macOS
+
+```sh
+brew install mpv                   # provides libmpv
+cargo run --release
+```
+
+If the linker cannot find libmpv, add Homebrew's lib dir:
+`RUSTFLAGS="-L /opt/homebrew/lib" cargo run --release`
+(Apple Silicon) or `-L /usr/local/lib` (Intel).
 
 ### Windows
-```bat
-git clone https://github.com/nisanray/OmniPlayer
-cd OmniPlayer
-run.bat
+
+Windows is the fiddly one because libmpv ships as a DLL plus an import
+library, and the `libmpv2` crate links against it via its `build_libmpv`
+feature + the `MPV_SOURCE` environment variable:
+
+1. Install Rust (MSVC toolchain) via rustup, plus the Visual Studio
+   Build Tools ("Desktop development with C++").
+2. Download a 64-bit mpv **dev** build — the `mpv-dev-x86_64-*.7z`
+   archive from the shinchiro builds linked at
+   [mpv.io/installation](https://mpv.io/installation/) (zhongfly builds
+   also work). It contains `libmpv-2.dll`, `libmpv.dll.a` and
+   `include/mpv/*.h`.
+3. Create a folder layout the crate expects — `MPV_SOURCE` pointing at a
+   directory containing a `64` subfolder with the dev build contents:
+
+   ```text
+   C:\mpv-dev\
+     64\
+       libmpv-2.dll
+       libmpv.dll.a
+       include\mpv\client.h ...
+   ```
+
+4. Build with the feature and the env var (PowerShell):
+
+   ```powershell
+   $env:MPV_SOURCE = "C:\mpv-dev"
+   cargo run --release --features build_libmpv
+   ```
+
+5. At **runtime**, `libmpv-2.dll` must be findable: copy it next to
+   `omniplayer.exe` (simplest) or add its folder to `PATH`.
+
+> Honest status: the Rust build is developed and verified on Linux.
+> Windows/macOS builds are wired up (CI workflow + the steps above) but
+> have not yet been run on real Windows/macOS machines — reports welcome.
+
+## Configuration
+
+- Config file: `<OS config dir>/omniplayer/config.json`
+  (Windows: `%APPDATA%\nisanray\OmniPlayer\config\config.json`,
+  macOS: `~/Library/Application Support/dev.nisanray.OmniPlayer/`,
+  Linux: `~/.config/omniplayer/`)
+- Your skins: `<OS config dir>/omniplayer/skins/*.json` — copy one from
+  [`skins/`](skins/), change the colors, restart. Same `id` overrides a
+  bundled skin.
+
+## Project layout
+
+```text
+Cargo.toml                  workspace
+crates/omniplayer-core/     pure logic: config, playlist/M3U, hotkeys,
+                            skins, bookmarks, EQ, time formatting (+ tests)
+crates/omniplayer/          the app: egui UI + libmpv engine/rendering
+crates/libmpv2/             vendored libmpv2 with FBO internal_format fix
+docs/screenshots/           real screenshots of the running app
+skins/                      bundled JSON skins (embedded in the binary)
+docs/FEATURES.md            PotPlayer-parity checklist
+legacy/python/              the retired Python/PySide6 prototype
+.github/workflows/build.yml cross-platform release builds
+                            (manual / version tags only, never on push)
 ```
-`run.bat` creates a `.venv`, installs dependencies and launches the player.
-You can also double-click it. Pass files to open them immediately:
-`run.bat "D:\Movies\movie.mkv"`.
-
-### macOS / Linux
-```bash
-git clone https://github.com/nisanray/OmniPlayer
-cd OmniPlayer
-./run.sh            # or: bash run.sh
-```
-
-### Manual install (any OS)
-```bash
-python -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt   # Windows: .venv\Scripts\python
-.venv/bin/python -m omniplayer [files...]
-```
-
-## Two engines: it runs everywhere, and gets stronger with libmpv
-
-OmniPlayer has a playback-engine abstraction with two backends:
-
-| | **QtMultimedia** (fallback, always available) | **libmpv** (full engine) |
-|---|---|---|
-| Install | nothing extra — ships with PySide6 | install libmpv (below) |
-| Codecs | whatever the OS media stack supports | virtually everything (mkv/hevc/av1/…) |
-| External subtitles, styling, delay | ✗ (stored, labelled) | ✓ |
-| Video adjustment, deinterlace | ✗ (stored, labelled) | ✓ |
-| 10-band equalizer | ✗ (stored, labelled) | ✓ |
-| Audio/subtitle tracks, chapters | partial (embedded, if Qt exposes) | ✓ |
-| Exact aspect ratios | auto/stretch only | ✓ |
-| Frame capture | current video frame | exact decoded frame |
-
-Features the active engine cannot do are **disabled or labelled**, never
-faked; your settings are stored and apply automatically once libmpv is
-active. The status bar always shows which engine is running. Force an
-engine in *Preferences → General* (`auto` / `mpv` / `qt`).
-
-### Installing libmpv (full engine)
-
-- **Windows:** download an mpv Windows build that includes the shared
-  library (`mpv-dev` / `libmpv-2.dll`) from the mpv Windows builds
-  (shinchiro / zhongfly builds linked from mpv.io), extract it, and put
-  `libmpv-2.dll` either next to `python.exe` in `.venv\Scripts\` or in a
-  folder on your `PATH`. Then restart OmniPlayer — the status bar should
-  say **libmpv**.
-- **macOS:** `brew install mpv` (provides `libmpv.dylib`).
-- **Linux:** `sudo apt install libmpv-dev mpv` (Debian/Ubuntu) or
-  `sudo dnf install mpv-libs` (Fedora) / `sudo pacman -S mpv` (Arch).
-
-The `python-mpv` binding is already in `requirements.txt`; it activates
-only when the libmpv shared library is present.
-
-## Features (Phase 1)
-
-**Playback**
-- Open files, folders (optional recursive scan) and URLs; drag & drop
-- Recent files menu; **resume playback position** per file
-- Play/pause/stop, click-to-seek bar with time labels, volume/mute
-  (mouse wheel over video), playback speed 0.25×–3×
-- Fullscreen (double-click video / `F`), always-on-top, **mini mode**
-- **A-B repeat**, per-file **bookmarks** (persisted), go-to-time
-- Frame capture to a configurable folder (png/jpg)
-
-**Playlist**
-- Dockable playlist: add/remove/clear, double-click to play,
-  next/previous, **shuffle**, **repeat off/all/one**
-- Save/load **.m3u / .m3u8** playlists
-
-**Video / Audio / Subtitles**
-- Brightness/contrast/saturation/hue/gamma/sharpness dialog (libmpv)
-- Aspect ratio control, deinterlace (libmpv)
-- 10-band **equalizer** with presets + loudness normalization (libmpv)
-- Load external subtitles, auto-load sidecar `.srt/.ass` next to the
-  video, subtitle delay, font size/color/position (libmpv)
-- Audio/subtitle **track selection** and **chapter** menus
-
-**Customization (the point of OmniPlayer)**
-- **Skin engine**: skins are editable JSON files in [`skins/`](skins/)
-  (Midnight dark, Daylight light, Neon Pop). Copy one, change colors,
-  drop it in `skins/` or `<config dir>/skins/`, pick it in Preferences
-- Custom accent color, window opacity, UI font size
-- **Fully remappable hotkeys** with an editor dialog and conflict
-  detection (PotPlayer-style defaults: `Space`, arrows, `F`, `M`, …)
-- Customizable toolbar (which buttons, top/bottom, show/hide)
-- Multi-page **Preferences** (General, Playback, Video, Audio,
-  Subtitles, Playlist, Hotkeys, Skins), persisted as JSON in your user
-  config dir (`%APPDATA%\OmniPlayer`, `~/Library/Application Support/OmniPlayer`,
-  or `~/.config/OmniPlayer`)
-- **Frameless window** toggle with custom draggable title bar
-- Remembers window size/position, volume, speed, playlist state
-
-**Menus**: Open · Playback · Video · Audio · Subtitles · Playlist ·
-Tools · Help, plus a PotPlayer-style right-click menu on the video.
-
-## PotPlayer parity (honest)
-
-| Area | Status |
-|---|---|
-| Core playback, playlist, hotkeys, skins, preferences | ✅ Done (Phase 1) |
-| Subtitles/tracks/chapters/EQ/video filters | ✅ with libmpv, ⚠ stored-only on Qt fallback |
-| Screenshot, A-B repeat, bookmarks, mini mode, frameless | ✅ Done |
-| Zoom/pan, crop, rotate, frame-step | 🔜 Planned |
-| Playlist search/sort, file association, tray icon | 🔜 Planned |
-| Skin layout editor (move UI elements), plugins | 🔜 Planned |
-| Capture devices, TV tuner, 3D, broadcasting | ❌ Not planned |
-
-Full checklist: [docs/FEATURES.md](docs/FEATURES.md).
-
-## Roadmap
-
-- **Phase 2:** zoom/pan/crop/rotate, frame-step, playlist search & sort,
-  audio normalization controls in UI, subtitle search/download hooks,
-  file-association helper, system tray, more skins.
-- **Phase 3:** plugin API (Python), skin layout customization, bundled
-  libmpv in packaged builds, auto-update check, translations.
-
-## Development
-
-```bash
-python -m pip install -e ".[dev]"
-python -m pytest tests -q        # core logic tests (headless, no Qt)
-python -m compileall omniplayer tests
-```
-
-Architecture: `omniplayer/core/` is pure Python (config, playlist/M3U,
-hotkeys, themes, bookmarks, equalizer, time formatting — **no Qt
-imports**, fully unit-tested). `omniplayer/engines/` holds the libmpv and
-QtMultimedia backends behind one interface. `omniplayer/ui/` is PySide6.
-
-Packaged builds: the GitHub Actions workflow builds Windows/macOS/Linux
-PyInstaller binaries **only** on manual dispatch or version tags (`v*`) —
-never on ordinary pushes.
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE). PySide6/Qt and libmpv keep
-their own (L)GPL licenses.
+GPL-3.0-or-later — see [LICENSE](LICENSE). libmpv and the libmpv2 crates
+are LGPL-2.1; egui/eframe/glow are MIT OR Apache-2.0.
