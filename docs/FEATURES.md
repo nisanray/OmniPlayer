@@ -55,11 +55,12 @@ prototype under `legacy/python/` is frozen.
 ## Platform / packaging
 - [x] ✅ Windows/macOS/Linux from one Rust codebase (single binary)
 - [x] ✅ libmpv OpenGL render API embedded in the egui window
-- [x] ⚠ GitHub Actions Rust release builds (manual/tag only) —
-      written but not yet run; Windows job fetches an mpv dev build
+- [x] ✅ GitHub Actions Rust release builds (manual/tag only) —
+      v0.2.0 run green on Windows/macOS/Linux with release assets;
+      Windows job fetches an mpv dev build and bundles libmpv-2.dll
 - [ ] 🔜 Installers (MSI/DMG/AppImage), bundled libmpv in releases
 - [ ] 🔜 File associations, system tray, auto-update check
-- [ ] 🔜 Verified runs on real Windows/macOS hardware
+- [ ] 🔜 Verified runs on real Windows/macOS hardware (CI compile-verified)
 
 ## Not planned
 - ❌ TV tuner / capture devices, broadcasting, 3D playback

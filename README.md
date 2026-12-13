@@ -121,9 +121,13 @@ feature + the `MPV_SOURCE` environment variable:
 5. At **runtime**, `libmpv-2.dll` must be findable: copy it next to
    `omniplayer.exe` (simplest) or add its folder to `PATH`.
 
-> Honest status: the Rust build is developed and verified on Linux.
-> Windows/macOS builds are wired up (CI workflow + the steps above) but
-> have not yet been run on real Windows/macOS machines — reports welcome.
+> Honest status: developed and runtime-verified on Linux; Windows and
+> macOS compile in CI and ship in GitHub Releases (v0.2.0+), but have not
+> yet been run on real Windows/macOS machines — reports welcome.
+>
+> Easiest install: grab the archive for your OS from
+> [Releases](https://github.com/nisanray/OmniPlayer/releases) — the Windows
+> zip includes `libmpv-2.dll`; macOS/Linux need system libmpv (above).
 
 ## Configuration
 
