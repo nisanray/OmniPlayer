@@ -1,0 +1,73 @@
+name: Build OmniPlayer
+
+# IMPORTANT: never builds on ordinary pushes (conserves Actions minutes).
+# Runs only when started manually or when a version tag (v*) is pushed.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: OmniPlayer-Windows
+            binary: dist/OmniPlayer.exe
+          - os: macos-latest
+            artifact: OmniPlayer-macOS
+            binary: dist/OmniPlayer
+          - os: ubuntu-latest
+            artifact: OmniPlayer-Linux
+            binary: dist/OmniPlayer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Run core tests
+        run: python -m pytest tests -q
+
+      # NOTE: the packaged app uses the QtMultimedia engine out of the box.
+      # The libmpv engine activates automatically if the user installs
+      # libmpv on their system (see README); bundling libmpv per-OS is a
+      # planned packaging step, not silently assumed here.
+      - name: Build with PyInstaller (Windows)
+        if: runner.os == 'Windows'
+        run: >
+          pyinstaller --noconfirm --windowed --onefile --name OmniPlayer
+          --add-data "skins;skins" omniplayer/__main__.py
+
+      - name: Build with PyInstaller (macOS/Linux)
+        if: runner.os != 'Windows'
+        run: >
+          pyinstaller --noconfirm --windowed --onefile --name OmniPlayer
+          --add-data "skins:skins" omniplayer/__main__.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.binary }}
+          if-no-files-found: error
+
+      - name: Attach to release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.binary }}

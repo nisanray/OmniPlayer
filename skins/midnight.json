@@ -1,0 +1,21 @@
+{
+  "author": "OmniPlayer",
+  "colors": {
+    "accent": "#3d8bfd",
+    "accent_text": "#ffffff",
+    "background": "#14171c",
+    "border": "#313a4a",
+    "selection": "#2c4a73",
+    "slider_track": "#39424f",
+    "surface": "#1d2129",
+    "surface_alt": "#262c38",
+    "text": "#e8ecf3",
+    "text_muted": "#9aa5b5",
+    "video_background": "#000000"
+  },
+  "description": "Dark blue-grey skin. Copy this file, change the colors, and drop it back into skins/ to make your own.",
+  "font_family": "",
+  "id": "midnight",
+  "name": "Midnight",
+  "radius": 8
+}

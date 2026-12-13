@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omniplayer"
+version = "0.1.0"
+description = "Open-source, highly customizable cross-platform media player (PotPlayer alternative)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "GPL-3.0-or-later" }
+authors = [{ name = "Ariful (nisanray)" }]
+keywords = ["media-player", "video-player", "mpv", "pyside6", "cross-platform"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video",
+]
+dependencies = ["PySide6>=6.6"]
+
+[project.optional-dependencies]
+mpv = ["python-mpv>=1.0.8"]
+dev = ["pytest>=8", "pyinstaller>=6"]
+
+[project.scripts]
+omniplayer = "omniplayer.ui.app:main"
+
+[project.urls]
+Homepage = "https://github.com/nisanray/OmniPlayer"
+Repository = "https://github.com/nisanray/OmniPlayer"
+
+[tool.setuptools.packages.find]
+include = ["omniplayer*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,21 @@
+{
+  "author": "OmniPlayer",
+  "colors": {
+    "accent": "#2563eb",
+    "accent_text": "#ffffff",
+    "background": "#f2f4f8",
+    "border": "#c9d3e4",
+    "selection": "#bfdbfe",
+    "slider_track": "#c9d3e4",
+    "surface": "#ffffff",
+    "surface_alt": "#e4e9f2",
+    "text": "#1a2130",
+    "text_muted": "#5d6b82",
+    "video_background": "#10131a"
+  },
+  "description": "Clean light skin for bright rooms.",
+  "font_family": "",
+  "id": "daylight",
+  "name": "Daylight",
+  "radius": 8
+}

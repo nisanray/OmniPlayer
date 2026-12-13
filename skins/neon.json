@@ -1,0 +1,21 @@
+{
+  "author": "OmniPlayer",
+  "colors": {
+    "accent": "#ff3d8a",
+    "accent_text": "#ffffff",
+    "background": "#160b24",
+    "border": "#4a2a73",
+    "selection": "#5b21b6",
+    "slider_track": "#4a2a73",
+    "surface": "#221038",
+    "surface_alt": "#31194f",
+    "text": "#f6ecff",
+    "text_muted": "#b79fd6",
+    "video_background": "#07030f"
+  },
+  "description": "Colorful purple/pink skin with rounder corners.",
+  "font_family": "",
+  "id": "neon",
+  "name": "Neon Pop",
+  "radius": 14
+}

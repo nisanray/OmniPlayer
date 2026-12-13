@@ -1,0 +1,7 @@
+# OmniPlayer runtime dependencies.
+# PySide6 alone gives a working player (QtMultimedia fallback engine).
+PySide6>=6.6
+# python-mpv enables the full libmpv engine when the libmpv shared
+# library is installed on the system (see README). It is safe to install
+# without libmpv: OmniPlayer detects its absence and falls back to Qt.
+python-mpv>=1.0.8
